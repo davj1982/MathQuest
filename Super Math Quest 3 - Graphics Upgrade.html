@@ -1,0 +1,2518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Super Math Quest 3</title>
+  <style>
+    :root {
+      --primary: #2f80ed;
+      --secondary: #ffcc00;
+      --bg1: #75c7ff;
+      --bg2: #f3fbff;
+      --danger: #d93025;
+      --good: #188038;
+      --dark: #121827;
+      --panel: rgba(255,255,255,.95);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: radial-gradient(circle at top, var(--bg2), var(--bg1), #111827);
+      color: #111;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      opacity: .10;
+      background: repeating-linear-gradient(to bottom, rgba(255,255,255,.15) 0px, rgba(255,255,255,.15) 2px, rgba(0,0,0,.1) 3px, rgba(0,0,0,.1) 5px);
+      mix-blend-mode: overlay;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    header {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 4vw, 52px);
+      color: white;
+      text-shadow: 0 4px 0 #111, 0 0 16px var(--secondary);
+      letter-spacing: 1px;
+    }
+
+    .top-controls, .player-panel {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    input, select {
+      font-size: 18px;
+      padding: 10px;
+      border: 3px solid #111;
+      border-radius: 12px;
+      background: white;
+      max-width: 220px;
+    }
+
+    button {
+      font-size: 16px;
+      padding: 10px 13px;
+      border: 3px solid #111;
+      border-radius: 12px;
+      background: var(--primary);
+      color: white;
+      cursor: pointer;
+      font-weight: 900;
+      box-shadow: 0 4px 0 #111;
+    }
+
+    button:hover { transform: translateY(-2px); }
+    button:active { transform: translateY(2px); box-shadow: 0 2px 0 #111; }
+    .secondary-button { background: #5f6368; }
+    .gold-button { background: #f9ab00; color: #111; }
+    .green-button { background: var(--good); }
+
+    .main-game, .side-panel, .card {
+      background: var(--panel);
+      border: 5px solid #111;
+      border-radius: 22px;
+      box-shadow: 0 7px 0 #111, 0 0 20px rgba(0,0,0,.20);
+    }
+
+    .main-game {
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    .side-panel {
+      padding: 14px;
+      align-self: start;
+      position: sticky;
+      top: 12px;
+      max-height: calc(100vh - 24px);
+      overflow-y: auto;
+    }
+
+    .theme-banner {
+      background: linear-gradient(135deg, var(--primary), var(--dark));
+      color: white;
+      border-radius: 18px;
+      padding: 13px;
+      font-size: 23px;
+      font-weight: 1000;
+      text-align: center;
+      box-shadow: 0 4px 0 #000;
+      border: 3px solid var(--secondary);
+      margin-bottom: 12px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat {
+      background: #fff;
+      border: 3px solid #111;
+      border-radius: 14px;
+      padding: 9px;
+      text-align: center;
+      font-weight: 900;
+      box-shadow: 0 3px 0 #111;
+      font-size: 14px;
+    }
+
+    .stat span {
+      display: block;
+      font-size: 20px;
+      margin-top: 3px;
+    }
+
+    .progress-wrap {
+      background: white;
+      border: 3px solid #111;
+      border-radius: 14px;
+      padding: 10px;
+      margin: 8px 0 14px;
+      font-weight: 900;
+    }
+
+    .progress {
+      height: 20px;
+      background: #ddd;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 2px solid #111;
+      margin-top: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--secondary), #fff176);
+      transition: width .3s;
+    }
+
+    .battlefield {
+      background:
+        linear-gradient(transparent 95%, rgba(0,0,0,.08) 95%),
+        linear-gradient(90deg, transparent 95%, rgba(0,0,0,.08) 95%),
+        linear-gradient(135deg, #fff8dc, #fff0a6);
+      background-size: 32px 32px, 32px 32px, auto;
+      border: 5px solid #111;
+      border-radius: 22px;
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .boss-warning {
+      display: none;
+      background: var(--danger);
+      color: white;
+      border: 4px solid #111;
+      border-radius: 16px;
+      padding: 10px;
+      font-weight: 1000;
+      font-size: 24px;
+      text-align: center;
+      margin-bottom: 12px;
+      animation: pulse 1s infinite;
+    }
+
+    .boss-warning.show { display: block; }
+
+    .boss-warning.double-boss {
+      background: linear-gradient(90deg, #6a1b9a, #d93025, #f9ab00);
+      text-shadow: 2px 2px 0 #000;
+      letter-spacing: 1px;
+    }
+
+    .double-boss-sprite {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      animation: doubleBossPulse 1.1s infinite ease-in-out;
+    }
+
+
+    .team-sprite, .enemy-squad-sprite {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      max-width: 270px;
+      margin: 0 auto;
+    }
+
+    .team-sprite span, .enemy-squad-sprite span {
+      display: inline-block;
+      filter: drop-shadow(0 6px 0 rgba(0,0,0,.22));
+    }
+
+    .team-sprite span:nth-child(odd) { animation: idle 1.7s infinite ease-in-out; }
+    .team-sprite span:nth-child(even) { animation: idle 1.7s .25s infinite ease-in-out; }
+    .enemy-squad-sprite { animation: doubleBossPulse 1.1s infinite ease-in-out; }
+
+    @keyframes doubleBossPulse {
+      0%, 100% { transform: scale(1) rotate(-1deg); }
+      50% { transform: scale(1.08) rotate(1deg); }
+    }
+
+    @keyframes pulse {
+      50% { transform: scale(1.02); filter: brightness(1.15); }
+    }
+
+    .characters {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .character-card {
+      background: rgba(255,255,255,.85);
+      border: 5px solid #111;
+      border-radius: 22px;
+      box-shadow: 0 6px 0 #111;
+      padding: 14px;
+      text-align: center;
+      min-height: 245px;
+    }
+
+    .sprite {
+      font-size: clamp(72px, 9vw, 118px);
+      filter: drop-shadow(0 8px 0 rgba(0,0,0,.25));
+      animation: idle 1.8s infinite ease-in-out;
+    }
+
+    .character-label {
+      font-size: 18px;
+      font-weight: 1000;
+      margin: 8px 0;
+    }
+
+    .versus {
+      font-size: clamp(36px, 5vw, 62px);
+      font-weight: 1000;
+      color: var(--danger);
+      text-shadow: 3px 3px 0 white, 6px 6px 0 #111;
+      transform: rotate(-8deg);
+    }
+
+    .healthbar {
+      height: 24px;
+      background: #ddd;
+      border-radius: 20px;
+      margin: 8px auto;
+      overflow: hidden;
+      border: 3px solid #111;
+      max-width: 250px;
+    }
+
+    .healthfill {
+      height: 100%;
+      background: linear-gradient(90deg, #34a853, #9be564);
+      width: 100%;
+      transition: width .3s;
+    }
+
+    #villainBar { background: linear-gradient(90deg, #d93025, #ff8a80); }
+
+    .question-box {
+      background: white;
+      border: 5px solid #111;
+      border-radius: 18px;
+      box-shadow: 0 5px 0 #111;
+      padding: 14px;
+      margin: 18px auto;
+      max-width: 900px;
+      min-height: 115px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .question {
+      font-size: clamp(24px, 4vw, 38px);
+      font-weight: 1000;
+      text-align: center;
+    }
+
+    .answer-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .answer-row input {
+      font-size: 26px;
+      width: 180px;
+      text-align: center;
+    }
+
+    .message {
+      min-height: 50px;
+      font-size: 22px;
+      font-weight: 1000;
+      text-align: center;
+      padding-top: 12px;
+    }
+
+    .side-section {
+      border: 3px solid #111;
+      border-radius: 16px;
+      padding: 10px;
+      margin-bottom: 12px;
+      background: white;
+      box-shadow: 0 3px 0 #111;
+    }
+
+    .side-section h2 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      text-align: center;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    th, td {
+      border-bottom: 2px solid #ddd;
+      padding: 6px 4px;
+      text-align: center;
+    }
+
+    th { background: var(--secondary); }
+
+    .hero-grid, .badge-grid, .inventory-grid, .slot-grid, .store-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+
+    .store-tabs {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .store-tabs button {
+      font-size: 13px;
+      padding: 7px 9px;
+      box-shadow: 0 3px 0 #111;
+    }
+
+    .store-card {
+      border: 2px solid #111;
+      border-radius: 12px;
+      padding: 8px;
+      background: #fff7d6;
+      text-align: center;
+      font-weight: 900;
+      font-size: 13px;
+    }
+
+    .store-card.owned {
+      background: #e6f4ea;
+      border-color: var(--good);
+    }
+
+    .store-card button {
+      font-size: 12px;
+      padding: 6px 7px;
+      margin-top: 6px;
+    }
+
+    .active-gear {
+      margin-top: 8px;
+      padding: 8px;
+      border: 2px dashed #111;
+      border-radius: 12px;
+      background: #f1f3f4;
+      text-align: center;
+      font-weight: 900;
+    }
+
+    .unlock-card, .badge-card, .item-card, .save-card {
+      border: 2px solid #111;
+      border-radius: 12px;
+      padding: 8px;
+      background: #f7f7f7;
+      text-align: center;
+      font-weight: 900;
+      font-size: 13px;
+    }
+
+    .save-card {
+      background: linear-gradient(180deg, #ffffff, #eef6ff);
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,.7), 0 3px 0 #111;
+      min-height: 178px;
+    }
+
+    .save-card h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+    }
+
+    .save-preview {
+      border: 2px dashed #111;
+      border-radius: 10px;
+      background: rgba(255,255,255,.85);
+      padding: 7px;
+      margin-bottom: 7px;
+      line-height: 1.25;
+      min-height: 105px;
+    }
+
+    .save-hero-icon {
+      display: block;
+      font-size: 30px;
+      line-height: 1;
+      margin-bottom: 3px;
+    }
+
+    .save-world {
+      display: block;
+      color: #3c4043;
+      font-size: 11px;
+      margin-top: 2px;
+    }
+
+    .save-empty {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 88px;
+      color: #5f6368;
+    }
+
+    .unlock-card.unlocked, .badge-card.unlocked {
+      background: #e6f4ea;
+      border-color: var(--good);
+    }
+
+    .item-count {
+      display: block;
+      font-size: 20px;
+    }
+
+    .cutscene {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      background:
+        linear-gradient(to bottom, rgba(0,0,0,.92), rgba(0,0,0,.35) 18%, rgba(0,0,0,.55) 72%, rgba(0,0,0,.96)),
+        radial-gradient(circle at 50% 30%, rgba(255,204,0,.22), transparent 25%),
+        radial-gradient(circle at 20% 70%, rgba(47,128,237,.35), transparent 30%),
+        #050712;
+      color: white;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      perspective: 1200px;
+    }
+
+    .cutscene.show { display: flex; animation: cinematicFade .32s ease-in; }
+
+    .cutscene.show:before,
+    .cutscene.show:after {
+      content: "";
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 12vh;
+      background: #000;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .cutscene.show:before { top: 0; }
+    .cutscene.show:after { bottom: 0; }
+
+    @keyframes cinematicFade { from { opacity: 0; filter: blur(8px); } to { opacity: 1; filter: blur(0); } }
+
+    .cutscene-card {
+      width: min(1040px, 96vw);
+      min-height: min(690px, 88vh);
+      border: 4px solid rgba(255,255,255,.92);
+      border-radius: 24px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.08), transparent 20%, rgba(0,0,0,.35)),
+        radial-gradient(circle at 50% 35%, rgba(255,255,255,.14), transparent 18%),
+        linear-gradient(135deg, color-mix(in srgb, var(--primary) 85%, #000), #050712 62%, #000);
+      box-shadow: 0 0 70px var(--secondary), 0 18px 0 #000, inset 0 0 70px rgba(0,0,0,.5);
+      padding: clamp(18px, 3vw, 34px);
+      position: relative;
+      overflow: hidden;
+      text-align: center;
+      transform: rotateX(2deg) scale(.98);
+      animation: cameraPush 850ms ease-out forwards;
+    }
+
+    .cutscene-card:before {
+      content: "";
+      position: absolute;
+      inset: -120px;
+      background:
+        repeating-conic-gradient(from 0deg, rgba(255,255,255,.13) 0deg 6deg, transparent 6deg 14deg),
+        linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent);
+      animation: spinRays 12s linear infinite;
+      opacity: .72;
+    }
+
+    .cutscene-card:after {
+      content: "PRESS START";
+      position: absolute;
+      right: 18px;
+      bottom: 12px;
+      color: rgba(255,255,255,.55);
+      font-weight: 1000;
+      letter-spacing: 2px;
+      font-size: 13px;
+      animation: blinkText 1.1s infinite;
+    }
+
+    @keyframes spinRays { to { transform: rotate(360deg); } }
+    @keyframes cameraPush { to { transform: rotateX(0) scale(1); } }
+    @keyframes blinkText { 50% { opacity: .25; } }
+
+    .cutscene-content { position: relative; z-index: 1; display: grid; gap: 16px; }
+
+    .cutscene-title {
+      display: inline-block;
+      justify-self: center;
+      font-size: clamp(36px, 7vw, 86px);
+      line-height: .95;
+      font-weight: 1000;
+      text-transform: uppercase;
+      text-shadow: 0 5px 0 #000, 0 0 24px var(--secondary), 0 0 60px var(--primary);
+      margin: 0;
+      letter-spacing: 2px;
+      animation: titleSlam 700ms cubic-bezier(.2,1.5,.4,1) both;
+    }
+
+    .cutscene-subtitle {
+      justify-self: center;
+      max-width: 820px;
+      font-size: clamp(18px, 3vw, 32px);
+      font-weight: 1000;
+      margin: 0;
+      padding: 10px 16px;
+      background: rgba(0,0,0,.48);
+      border: 2px solid rgba(255,255,255,.75);
+      border-radius: 999px;
+      box-shadow: 0 0 22px rgba(255,255,255,.18);
+    }
+
+    .cutscene-heroes {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: clamp(8px, 3vw, 28px);
+      justify-content: center;
+      align-items: center;
+      margin: 12px 0 2px;
+    }
+
+    .portrait {
+      min-height: clamp(180px, 30vw, 300px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 4px solid #fff;
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(255,255,255,.25), transparent 22%),
+        linear-gradient(180deg, rgba(255,255,255,.15), rgba(0,0,0,.36));
+      box-shadow: 0 10px 0 #000, inset 0 0 45px rgba(0,0,0,.45);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .portrait:before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(115deg, transparent 20%, rgba(255,255,255,.20) 42%, transparent 58%);
+      transform: translateX(-120%);
+      animation: shineSweep 2.8s infinite;
+    }
+
+    .portrait span { font-size: clamp(90px, 15vw, 185px); filter: drop-shadow(0 14px 0 rgba(0,0,0,.5)); z-index: 1; }
+    .hero-portrait { animation: heroEntrance 780ms ease-out both; }
+    .villain-portrait { animation: villainEntrance 780ms ease-out both; }
+
+    .dialogue-box {
+      text-align: left;
+      background: rgba(0,0,0,.78);
+      border: 4px solid white;
+      border-radius: 18px;
+      padding: 14px 18px;
+      box-shadow: 0 8px 0 #000, 0 0 24px rgba(255,255,255,.16);
+      font-size: clamp(17px, 2.2vw, 24px);
+      font-weight: 900;
+      min-height: 78px;
+    }
+
+    .speaker-name {
+      display: inline-block;
+      background: var(--secondary);
+      color: #111;
+      border: 3px solid #111;
+      border-radius: 12px;
+      padding: 4px 10px;
+      margin-bottom: 8px;
+      box-shadow: 3px 3px 0 #fff;
+    }
+
+    .comic-word {
+      display: inline-block;
+      background: radial-gradient(circle at top, #fff, var(--secondary));
+      color: #111;
+      border: 5px solid #111;
+      border-radius: 50%;
+      padding: 18px 18px;
+      box-shadow: 0 0 24px var(--secondary), 6px 6px 0 #fff;
+      transform: rotate(-5deg);
+      font-weight: 1000;
+      font-size: clamp(24px, 4vw, 50px);
+      animation: vsPulse .8s infinite alternate;
+    }
+
+    @keyframes titleSlam { from { transform: scale(2.2) rotate(-8deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+    @keyframes heroEntrance { from { transform: translateX(-90px) scale(.82); opacity: 0; } to { transform: translateX(0) scale(1); opacity: 1; } }
+    @keyframes villainEntrance { from { transform: translateX(90px) scale(.82); opacity: 0; } to { transform: translateX(0) scale(1); opacity: 1; } }
+    @keyframes vsPulse { from { transform: rotate(-8deg) scale(.96); } to { transform: rotate(8deg) scale(1.08); } }
+    @keyframes shineSweep { 45%, 100% { transform: translateX(120%); } }
+
+
+    .floating {
+      position: fixed;
+      z-index: 5;
+      pointer-events: none;
+      font-size: 40px;
+      font-weight: 1000;
+      text-shadow: 3px 3px 0 #111;
+      color: white;
+      animation: floatUp 900ms ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to { opacity: 0; transform: translateY(-90px) scale(1.35); }
+    }
+
+    .shake-screen { animation: screenShake .32s ease-in-out; }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0,0); }
+      15% { transform: translate(-8px, 4px); }
+      30% { transform: translate(8px, -4px); }
+      45% { transform: translate(-6px, -3px); }
+      60% { transform: translate(6px, 3px); }
+      75% { transform: translate(-3px, 2px); }
+    }
+
+    .hero-attack { animation: heroAttack .38s ease-in-out; }
+    .villain-attack { animation: villainAttack .38s ease-in-out; }
+    .hit { animation: hitShake .35s ease-in-out; filter: brightness(1.4); }
+
+    @keyframes idle {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-8px) scale(1.03); }
+    }
+
+    @keyframes heroAttack {
+      0% { transform: translateX(0) scale(1); }
+      50% { transform: translateX(70px) scale(1.18) rotate(-8deg); }
+      100% { transform: translateX(0) scale(1); }
+    }
+
+    @keyframes villainAttack {
+      0% { transform: translateX(0) scale(1); }
+      50% { transform: translateX(-70px) scale(1.18) rotate(8deg); }
+      100% { transform: translateX(0) scale(1); }
+    }
+
+    @keyframes hitShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-8px); }
+      80% { transform: translateX(8px); }
+    }
+
+    .small-note {
+      color: white;
+      text-shadow: 0 1px 2px #000;
+      text-align: center;
+      font-size: 13px;
+      margin: 10px 0 0;
+    }
+
+
+    .mini-game-buttons {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+    }
+
+    .mini-game-note {
+      font-size: 12px;
+      color: #3c4043;
+      text-align: center;
+      font-weight: 800;
+      margin-top: 6px;
+    }
+
+    .mini-game-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(0,0,0,.72);
+    }
+
+    .mini-game-modal.show { display: flex; }
+
+    .mini-game-card {
+      width: min(760px, 96vw);
+      min-height: 430px;
+      background: linear-gradient(180deg, #ffffff, #eaf4ff);
+      border: 5px solid #111;
+      border-radius: 24px;
+      box-shadow: 0 12px 0 #000, 0 0 40px rgba(255,204,0,.55);
+      padding: 18px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mini-game-card h2 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 5vw, 48px);
+      text-shadow: 0 3px 0 var(--secondary);
+    }
+
+    .mini-game-hud {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .mini-game-hud div {
+      background: white;
+      border: 3px solid #111;
+      border-radius: 14px;
+      padding: 8px;
+      font-weight: 1000;
+      box-shadow: 0 3px 0 #111;
+    }
+
+    .mini-game-playfield {
+      min-height: 230px;
+      border: 4px dashed #111;
+      border-radius: 18px;
+      background: rgba(255,255,255,.72);
+      padding: 14px;
+      margin: 12px 0;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .mini-question {
+      font-size: clamp(32px, 7vw, 64px);
+      font-weight: 1000;
+      width: 100%;
+    }
+
+    .mini-answer-btn, .memory-tile, .coin-target {
+      background: var(--primary);
+      color: white;
+      border: 3px solid #111;
+      border-radius: 16px;
+      box-shadow: 0 4px 0 #111;
+      font-weight: 1000;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .mini-answer-btn {
+      font-size: 28px;
+      min-width: 100px;
+      padding: 12px 18px;
+    }
+
+    .coin-target {
+      position: absolute;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, #fff7b0, #f9ab00);
+      color: #111;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      animation: coinWiggle .7s infinite alternate;
+    }
+
+    @keyframes coinWiggle {
+      from { transform: scale(.95) rotate(-8deg); }
+      to { transform: scale(1.08) rotate(8deg); }
+    }
+
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 86px);
+      gap: 10px;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .memory-tile {
+      width: 86px;
+      height: 72px;
+      font-size: 34px;
+      background: #5f6368;
+    }
+
+    .memory-tile.lit {
+      background: var(--secondary);
+      color: #111;
+      transform: scale(1.08);
+      box-shadow: 0 0 20px var(--secondary), 0 4px 0 #111;
+    }
+
+    .mini-game-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 700px) {
+      .mini-game-hud { grid-template-columns: 1fr; }
+      .memory-grid { grid-template-columns: repeat(3, 70px); }
+      .memory-tile { width: 70px; height: 62px; }
+    }
+
+
+
+
+    /* Upgraded animated-sprite + cinematic graphics pack */
+    .battlefield {
+      background:
+        radial-gradient(circle at 50% 10%, rgba(255,255,255,.55), transparent 18%),
+        radial-gradient(circle at 15% 30%, color-mix(in srgb, var(--secondary) 32%, transparent), transparent 24%),
+        linear-gradient(180deg, color-mix(in srgb, var(--primary) 18%, #ffffff), rgba(255,255,255,.72) 35%, rgba(17,24,39,.20)),
+        linear-gradient(transparent 95%, rgba(0,0,0,.09) 95%),
+        linear-gradient(90deg, transparent 95%, rgba(0,0,0,.09) 95%);
+      background-size: auto, auto, auto, 34px 34px, 34px 34px;
+    }
+
+    .battlefield:before {
+      content: "";
+      position: absolute;
+      left: -8%;
+      right: -8%;
+      bottom: 0;
+      height: 34%;
+      background:
+        linear-gradient(90deg, transparent 0 4%, rgba(0,0,0,.26) 4% 8%, transparent 8% 13%, rgba(0,0,0,.18) 13% 18%, transparent 18% 22%) 0 0/180px 100%,
+        linear-gradient(to top, rgba(0,0,0,.34), transparent 78%);
+      opacity: .28;
+      pointer-events: none;
+    }
+
+    .battlefield:after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 0 28%, rgba(255,255,255,.25) 38%, transparent 48% 100%);
+      transform: translateX(-120%);
+      animation: stageLightSweep 5.5s infinite;
+      pointer-events: none;
+    }
+
+    @keyframes stageLightSweep { 55%,100% { transform: translateX(125%); } }
+
+    .character-card {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(255,255,255,.95), rgba(255,255,255,.78) 35%, rgba(255,255,255,.58)),
+        linear-gradient(180deg, color-mix(in srgb, var(--primary) 10%, #fff), #fff);
+      transform-style: preserve-3d;
+    }
+
+    .character-card:before {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border-radius: 16px;
+      border: 2px dashed rgba(0,0,0,.18);
+      pointer-events: none;
+    }
+
+    .character-card:after {
+      content: "";
+      position: absolute;
+      inset: -30%;
+      background: conic-gradient(from 0deg, transparent, rgba(255,255,255,.45), transparent 28%);
+      animation: cardEnergySpin 7s linear infinite;
+      opacity: .38;
+      pointer-events: none;
+    }
+
+    @keyframes cardEnergySpin { to { transform: rotate(360deg); } }
+
+    .sprite {
+      position: relative;
+      z-index: 1;
+      transform-origin: 50% 85%;
+      animation: heroFloat 1.35s infinite ease-in-out;
+    }
+
+    #heroEmoji.sprite { animation-name: heroFloat, heroGlow; animation-duration: 1.35s, 2.8s; }
+    #villainEmoji.sprite { animation-name: villainMenace, villainGlow; animation-duration: 1.15s, 2.2s; }
+
+    @keyframes heroFloat {
+      0%,100% { transform: translateY(0) scale(1) rotate(-1deg); }
+      50% { transform: translateY(-12px) scale(1.06) rotate(1deg); }
+    }
+
+    @keyframes villainMenace {
+      0%,100% { transform: translateY(0) scale(1) rotate(1deg); }
+      50% { transform: translateY(-7px) scale(1.08) rotate(-2deg); }
+    }
+
+    @keyframes heroGlow { 50% { filter: drop-shadow(0 8px 0 rgba(0,0,0,.25)) drop-shadow(0 0 18px var(--secondary)); } }
+    @keyframes villainGlow { 50% { filter: drop-shadow(0 8px 0 rgba(0,0,0,.25)) drop-shadow(0 0 20px #d93025); } }
+
+    .team-sprite span, .enemy-squad-sprite span {
+      position: relative;
+      z-index: 1;
+      transform-origin: center bottom;
+    }
+
+    .team-sprite span:nth-child(3n+1) { animation: heroFloat 1.35s infinite ease-in-out; }
+    .team-sprite span:nth-child(3n+2) { animation: heroFloat 1.35s .16s infinite ease-in-out; }
+    .team-sprite span:nth-child(3n+3) { animation: heroFloat 1.35s .32s infinite ease-in-out; }
+    .enemy-squad-sprite span:nth-child(odd) { animation: villainMenace 1.12s infinite ease-in-out; }
+    .enemy-squad-sprite span:nth-child(even) { animation: villainMenace 1.12s .22s infinite ease-in-out; }
+
+    .hero-attack .sprite, .hero-attack .team-sprite { animation: cinematicHeroAttack .48s cubic-bezier(.2,1.5,.4,1); }
+    .villain-attack .sprite, .villain-attack .enemy-squad-sprite { animation: cinematicVillainAttack .48s cubic-bezier(.2,1.5,.4,1); }
+
+    @keyframes cinematicHeroAttack {
+      0% { transform: translateX(0) scale(1); filter: brightness(1); }
+      35% { transform: translateX(45px) translateY(-25px) scale(1.18) rotate(-8deg); filter: brightness(1.5) drop-shadow(0 0 22px var(--secondary)); }
+      68% { transform: translateX(120px) scale(1.35) rotate(8deg); filter: brightness(1.9) drop-shadow(0 0 28px var(--secondary)); }
+      100% { transform: translateX(0) scale(1); }
+    }
+
+    @keyframes cinematicVillainAttack {
+      0% { transform: translateX(0) scale(1); }
+      45% { transform: translateX(-85px) scale(1.25) rotate(-8deg); filter: brightness(1.45) drop-shadow(0 0 22px #d93025); }
+      100% { transform: translateX(0) scale(1); }
+    }
+
+    .impact-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      background: radial-gradient(circle at var(--fx-x, 50%) var(--fx-y, 50%), rgba(255,255,255,.88), rgba(255,204,0,.38) 8%, transparent 23%);
+      animation: impactFlash .32s ease-out forwards;
+    }
+
+    @keyframes impactFlash { to { opacity: 0; transform: scale(1.18); } }
+
+    .cinematic-toast {
+      position: fixed;
+      left: 50%;
+      top: 13%;
+      transform: translateX(-50%);
+      z-index: 8;
+      padding: 12px 22px;
+      border: 4px solid #111;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--secondary), #fff, var(--primary));
+      color: #111;
+      font-size: clamp(22px, 4vw, 44px);
+      font-weight: 1000;
+      box-shadow: 0 7px 0 #111, 0 0 30px rgba(255,255,255,.8);
+      animation: cinematicToast 1.05s ease-out forwards;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    @keyframes cinematicToast {
+      0% { opacity: 0; transform: translateX(-50%) scale(.6) rotate(-5deg); }
+      18% { opacity: 1; transform: translateX(-50%) scale(1.08) rotate(2deg); }
+      82% { opacity: 1; }
+      100% { opacity: 0; transform: translateX(-50%) scale(1.22) rotate(0); }
+    }
+
+    .cutscene-card {
+      background:
+        radial-gradient(circle at 50% 22%, rgba(255,255,255,.25), transparent 16%),
+        linear-gradient(180deg, rgba(255,255,255,.10), transparent 20%, rgba(0,0,0,.42)),
+        linear-gradient(135deg, color-mix(in srgb, var(--primary) 88%, #000), #050712 58%, #000);
+    }
+
+    .cutscene-heroes .portrait span { animation: portraitBattleFloat 1.25s infinite ease-in-out; }
+    .cutscene-heroes .villain-portrait span { animation: portraitBossFloat 1.1s infinite ease-in-out; }
+
+    @keyframes portraitBattleFloat {
+      0%,100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-13px) scale(1.07); }
+    }
+
+    @keyframes portraitBossFloat {
+      0%,100% { transform: translateY(0) scale(1) rotate(1deg); }
+      50% { transform: translateY(-9px) scale(1.1) rotate(-2deg); }
+    }
+
+    .ultimate-mode .battlefield { animation: battlefieldPulse 1s infinite; }
+    @keyframes battlefieldPulse { 50% { box-shadow: 0 0 45px var(--secondary), inset 0 0 30px rgba(255,255,255,.45); } }
+
+    @media (max-width: 1050px) {
+      .app { grid-template-columns: 1fr; }
+      .side-panel { position: static; max-height: none; }
+      .stats { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (max-width: 700px) {
+      .characters { grid-template-columns: 1fr; }
+      .versus { transform: none; text-align: center; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .hero-grid, .badge-grid, .inventory-grid, .slot-grid, .store-grid { grid-template-columns: 1fr; }
+      header { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fxCanvas"></canvas>
+  <div class="scanlines"></div>
+
+  <div id="cutscene" class="cutscene" onclick="hideCutscene()">
+    <div class="cutscene-card">
+      <div class="cutscene-content">
+        <div id="cutsceneTitle" class="cutscene-title">SUPER MATH QUEST 3</div>
+        <div id="cutsceneSubtitle" class="cutscene-subtitle">A villain is attacking Hero City!</div>
+        <div class="cutscene-heroes">
+          <div class="portrait hero-portrait"><span id="cutsceneHero">🦸</span></div>
+          <span class="comic-word">VS</span>
+          <div class="portrait villain-portrait"><span id="cutsceneVillain">🦹</span></div>
+        </div>
+        <div class="dialogue-box">
+          <div id="cutsceneSpeaker" class="speaker-name">Captain Calculate</div>
+          <div id="cutsceneDialogue">Solve the mission. Power up. Save Hero City!</div>
+        </div>
+        <button onclick="event.stopPropagation(); hideCutscene()">Start Battle</button>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="miniGameModal" class="mini-game-modal">
+    <div class="mini-game-card">
+      <h2 id="miniGameTitle">Mini Game</h2>
+      <div class="mini-game-hud">
+        <div>Time: <span id="miniTime">0</span></div>
+        <div>Score: <span id="miniScore">0</span></div>
+        <div>Reward: <span id="miniReward">0</span></div>
+      </div>
+      <div id="miniGamePlayfield" class="mini-game-playfield"></div>
+      <div id="miniGameMessage" class="message"></div>
+      <div class="mini-game-actions">
+        <button id="miniStartButton" class="green-button" onclick="startSelectedMiniGame()">Start</button>
+        <button class="secondary-button" onclick="closeMiniGame()">Back to Quest</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app">
+    <header>
+      <h1>⚔️ Super Math Quest 3</h1>
+      <div class="top-controls">
+        <input id="playerNameInput" type="text" maxlength="18" placeholder="Hero name" />
+        <button onclick="setPlayerName()">Save Name</button>
+        <button class="green-button" onclick="saveScore()">Save Score</button>
+        <button id="soundButton" class="secondary-button" onclick="toggleSound()">Sound: Off</button>
+        <button class="gold-button" onclick="toggleFullScreen()">Full Screen</button>
+      </div>
+    </header>
+
+    <main class="main-game">
+      <div id="themeBanner" class="theme-banner">Hero City</div>
+
+      <div class="stats">
+        <div class="stat">Hero<span id="currentPlayer">Player 1</span></div>
+        <div class="stat">Level<span><span id="level">1</span>/300</span></div>
+        <div class="stat">Score<span id="score">0</span></div>
+        <div class="stat">Coins<span id="coins">0</span></div>
+        <div class="stat">Stars<span id="stars">0</span></div>
+        <div class="stat">Streak<span id="streak">0</span></div>
+      </div>
+
+      <div class="progress-wrap">
+        Quest Progress
+        <div class="progress"><div id="levelProgress" class="progress-fill"></div></div>
+      </div>
+
+      <section class="battlefield">
+        <div id="bossWarning" class="boss-warning">⚠️ BOSS BATTLE ⚠️</div>
+
+        <div class="characters">
+          <div id="heroCard" class="character-card">
+            <div id="heroEmoji" class="sprite">🦸</div>
+            <div class="character-label" id="heroName">Captain Calculate</div>
+            <div>Health: <span id="playerHealth">5</span></div>
+            <div class="healthbar"><div id="playerBar" class="healthfill"></div></div>
+          </div>
+
+          <div class="versus">VS</div>
+
+          <div id="villainCard" class="character-card">
+            <div id="villainEmoji" class="sprite">🦹</div>
+            <div class="character-label" id="villainName">The Number Nuisance</div>
+            <div>Health: <span id="villainHealth">3</span></div>
+            <div class="healthbar"><div id="villainBar" class="healthfill"></div></div>
+          </div>
+        </div>
+
+        <div class="question-box">
+          <div id="question" class="question"></div>
+        </div>
+
+        <div class="answer-row">
+          <input id="answerInput" type="number" placeholder="Answer" />
+          <button onclick="checkAnswer()">Hero Attack!</button>
+          <button onclick="usePowerStar()">Use Power Star</button>
+          <button onclick="usePotion()">Use Potion</button>
+          <button onclick="newGame()">New Game</button>
+        </div>
+
+        <div id="message" class="message"></div>
+      </section>
+      <p class="small-note">Leaderboard and save slots are stored locally in this browser.</p>
+    </main>
+
+    <aside class="side-panel">
+      <section class="side-section">
+        <h2>🏆 Leaderboard</h2>
+        <table>
+          <thead>
+            <tr><th>#</th><th>Hero</th><th>Lvl</th><th>Score</th></tr>
+          </thead>
+          <tbody id="leaderboardBody"></tbody>
+        </table>
+        <button class="secondary-button" onclick="clearLeaderboard()">Clear</button>
+      </section>
+
+      <section class="side-section">
+        <h2>💾 Save Slots</h2>
+        <div class="slot-grid">
+          <div class="save-card">
+            <h3>💾 Slot 1</h3>
+            <div id="slotInfo1" class="save-preview"><span class="save-empty">Empty Slot</span></div>
+            <button onclick="saveSlot(1)">Save</button><button onclick="loadSlot(1)">Load</button>
+          </div>
+          <div class="save-card">
+            <h3>💾 Slot 2</h3>
+            <div id="slotInfo2" class="save-preview"><span class="save-empty">Empty Slot</span></div>
+            <button onclick="saveSlot(2)">Save</button><button onclick="loadSlot(2)">Load</button>
+          </div>
+          <div class="save-card">
+            <h3>💾 Slot 3</h3>
+            <div id="slotInfo3" class="save-preview"><span class="save-empty">Empty Slot</span></div>
+            <button onclick="saveSlot(3)">Save</button><button onclick="loadSlot(3)">Load</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="side-section">
+        <h2>🎒 Inventory</h2>
+        <div class="inventory-grid">
+          <div class="item-card">⭐ Power Stars<span id="invStars" class="item-count">0</span></div>
+          <div class="item-card">❤️ Potions<span id="invPotions" class="item-count">1</span></div>
+          <div class="item-card">🪙 Coins<span id="invCoins" class="item-count">0</span></div>
+          <div class="item-card">🔥 Best Streak<span id="bestStreak" class="item-count">0</span></div>
+        </div>
+      </section>
+
+
+
+      <section class="side-section">
+        <h2>🎮 Mini Games</h2>
+        <div class="mini-game-buttons">
+          <button class="green-button" onclick="openMiniGame('rapid')">⚡ Math Dash</button>
+          <button class="gold-button" onclick="openMiniGame('coin')">🪙 Coin Catch</button>
+          <button onclick="openMiniGame('memory')">🧠 Memory Match</button>
+        </div>
+        <div class="mini-game-note">Earn bonus coins, stars, and potions between battles.</div>
+      </section>
+
+      <section class="side-section">
+        <h2>🛒 Hero Store</h2>
+        <div class="store-tabs">
+          <button onclick="showStoreTab('weapons')">Weapons</button>
+          <button onclick="showStoreTab('powers')">Powers</button>
+        </div>
+        <div id="storeGrid" class="store-grid"></div>
+        <div id="activeGear" class="active-gear"></div>
+      </section>
+
+      <section class="side-section">
+        <h2>🦸 Unlockable Heroes</h2>
+        <div id="heroUnlocks" class="hero-grid"></div>
+      </section>
+
+      <section class="side-section">
+        <h2>🎖 Achievements</h2>
+        <div id="achievementGrid" class="badge-grid"></div>
+      </section>
+    </aside>
+  </div>
+
+  <script>
+    const MAX_LEVEL = 300;
+
+    let level = 1;
+    let score = 0;
+    let coins = 0;
+    let stars = 0;
+    let potions = 1;
+    let activeWeaponId = "mathSword";
+    let ownedWeaponIds = ["mathSword"];
+    let powerInventory = {};
+    let storeTab = "weapons";
+    let playerHealth = 5;
+    let villainHealth = 3;
+    let maxVillainHealth = 3;
+    let correctAnswer = 0;
+    let streak = 0;
+    let bestStreak = Number(localStorage.getItem("smq3BestStreak") || 0);
+    let playerName = localStorage.getItem("smq3PlayerName") || "Player 1";
+    let soundEnabled = false;
+    let audioCtx = null;
+
+    const themes = [
+      { unlock: 1, name: "Hero City", hero: "🦸", heroName: "Captain Calculate", villain: "🦹", villainName: "The Number Nuisance", primary: "#2f80ed", secondary: "#ffcc00", bg1: "#75c7ff", bg2: "#f3fbff" },
+      { unlock: 10, name: "Spider Math Rooftops", hero: "🕷️", heroName: "Web Solver", villain: "🕸️", villainName: "Dr. Tangle", primary: "#c5221f", secondary: "#1a73e8", bg1: "#ffb3b3", bg2: "#fdf3f3" },
+      { unlock: 20, name: "Bat Cave Brain Lab", hero: "🦇", heroName: "The Dark Divider", villain: "🃏", villainName: "The Joker of Numbers", primary: "#202124", secondary: "#fbbc04", bg1: "#5f6368", bg2: "#eeeeee" },
+      { unlock: 30, name: "Space Hero Galaxy", hero: "🚀", heroName: "Galaxy Guardian", villain: "👾", villainName: "Alien Algorithm", primary: "#673ab7", secondary: "#00e5ff", bg1: "#2b1055", bg2: "#d7c8ff" },
+      { unlock: 40, name: "Shield Hero Academy", hero: "🛡️", heroName: "Major Math", villain: "💣", villainName: "Subtraction Bomber", primary: "#0b57d0", secondary: "#ea4335", bg1: "#a8c7fa", bg2: "#ffffff" },
+      { unlock: 50, name: "Thunder Power Arena", hero: "⚡", heroName: "Thunder Thinker", villain: "🌪️", villainName: "Chaos Cloud", primary: "#f9ab00", secondary: "#3c4043", bg1: "#ffe082", bg2: "#fffde7" },
+      { unlock: 75, name: "Ninja Number Dojo", hero: "🥷", heroName: "Ninja Numeral", villain: "🐉", villainName: "Dragon Decimal", primary: "#137333", secondary: "#fdd663", bg1: "#a8dab5", bg2: "#f1f8e9" },
+      { unlock: 100, name: "Robot Hero Factory", hero: "🤖", heroName: "Robo-Rounder", villain: "🧪", villainName: "Professor Problem", primary: "#00897b", secondary: "#ff7043", bg1: "#80cbc4", bg2: "#e0f2f1" },
+      { unlock: 150, name: "Ice Hero Fortress", hero: "❄️", heroName: "Fraction Freeze", villain: "⛄", villainName: "Frosty Factor", primary: "#039be5", secondary: "#b3e5fc", bg1: "#81d4fa", bg2: "#e1f5fe" },
+      { unlock: 200, name: "Legendary Hero League", hero: "🏆", heroName: "Math Legend", villain: "👑", villainName: "King Confusion", primary: "#8e24aa", secondary: "#ffd54f", bg1: "#ce93d8", bg2: "#fff3e0" }
+    ];
+
+    const achievements = [
+      { id: "first", label: "First Win", emoji: "✅", test: () => score >= 1 },
+      { id: "level10", label: "Level 10", emoji: "🔟", test: () => level >= 10 },
+      { id: "level25", label: "Boss Breaker", emoji: "👊", test: () => level >= 25 },
+      { id: "coins100", label: "100 Coins", emoji: "🪙", test: () => coins >= 100 },
+      { id: "streak5", label: "5 Streak", emoji: "🔥", test: () => streak >= 5 || bestStreak >= 5 },
+      { id: "level100", label: "Century Hero", emoji: "💯", test: () => level >= 100 },
+      { id: "level300", label: "Math Legend", emoji: "🏆", test: () => level > 300 }
+    ];
+
+    const weapons = [
+      { id: "mathSword", emoji: "🗡️", name: "Math Sword", cost: 0, damage: 1, unlock: 1, desc: "+1 damage" },
+      { id: "laserPencil", emoji: "✏️", name: "Laser Pencil", cost: 80, damage: 2, unlock: 5, desc: "+2 damage" },
+      { id: "fractionHammer", emoji: "🔨", name: "Fraction Hammer", cost: 175, damage: 3, unlock: 15, desc: "+3 damage" },
+      { id: "decimalBlaster", emoji: "🔫", name: "Decimal Blaster", cost: 350, damage: 4, unlock: 35, desc: "+4 damage" },
+      { id: "legendAxe", emoji: "🪓", name: "Legend Axe", cost: 700, damage: 6, unlock: 75, desc: "+6 damage" },
+      { id: "infinityGauntlet", emoji: "🧤", name: "Infinity Gauntlet", cost: 1500, damage: 9, unlock: 150, desc: "+9 damage" }
+    ];
+
+    const powers = [
+      { id: "doubleDamage", emoji: "💥", name: "Double Damage", cost: 60, desc: "Next correct answer hits twice as hard." },
+      { id: "shield", emoji: "🛡️", name: "Shield Block", cost: 45, desc: "Blocks the next wrong-answer hit." },
+      { id: "coinMagnet", emoji: "🧲", name: "Coin Magnet", cost: 75, desc: "Doubles coins on your next correct answer." },
+      { id: "superPotion", emoji: "💖", name: "Super Potion", cost: 90, desc: "Restores all hero health." },
+      { id: "bossFreeze", emoji: "🧊", name: "Boss Freeze", cost: 120, desc: "Boss loses 3 health instantly." }
+    ];
+
+    const $ = id => document.getElementById(id);
+    const questionEl = $("question");
+    const answerInput = $("answerInput");
+    const messageEl = $("message");
+    const heroCard = $("heroCard");
+    const villainCard = $("villainCard");
+    const playerNameInput = $("playerNameInput");
+    const currentPlayer = $("currentPlayer");
+    const leaderboardBody = $("leaderboardBody");
+    const cutscene = $("cutscene");
+    const cutsceneTitle = $("cutsceneTitle");
+    const cutsceneSubtitle = $("cutsceneSubtitle");
+    const cutsceneHero = $("cutsceneHero");
+    const cutsceneVillain = $("cutsceneVillain");
+    const cutsceneSpeaker = $("cutsceneSpeaker");
+    const cutsceneDialogue = $("cutsceneDialogue");
+    const canvas = $("fxCanvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function addParticles(x, y, amount, emoji) {
+      for (let i = 0; i < amount; i++) {
+        particles.push({ x, y, vx: (Math.random() - .5) * 8, vy: (Math.random() - .8) * 8, life: 50 + Math.random() * 30, size: 18 + Math.random() * 18, emoji });
+      }
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter(p => p.life > 0);
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += .12;
+        p.life--;
+        ctx.globalAlpha = Math.max(0, p.life / 70);
+        ctx.font = `${p.size}px Arial`;
+        ctx.fillText(p.emoji, p.x, p.y);
+      });
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+
+    function getAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = "sine", volume = .12, slideTo = null) {
+      if (!soundEnabled) return;
+      const ac = getAudio();
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ac.currentTime);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, ac.currentTime + duration);
+      gain.gain.setValueAtTime(volume, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start();
+      osc.stop(ac.currentTime + duration);
+    }
+
+    function playNoise(duration = .18, volume = .12) {
+      if (!soundEnabled) return;
+      const ac = getAudio();
+      const bufferSize = ac.sampleRate * duration;
+      const buffer = ac.createBuffer(1, bufferSize, ac.sampleRate);
+      const output = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+      const noise = ac.createBufferSource();
+      const gain = ac.createGain();
+      gain.gain.setValueAtTime(volume, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + duration);
+      noise.buffer = buffer;
+      noise.connect(gain);
+      gain.connect(ac.destination);
+      noise.start();
+    }
+
+    function playFilteredNoise(duration = .18, volume = .14, filterType = "lowpass", frequency = 650) {
+      if (!soundEnabled) return;
+      const ac = getAudio();
+      const bufferSize = ac.sampleRate * duration;
+      const buffer = ac.createBuffer(1, bufferSize, ac.sampleRate);
+      const output = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        const fade = 1 - (i / bufferSize);
+        output[i] = (Math.random() * 2 - 1) * fade;
+      }
+      const noise = ac.createBufferSource();
+      const filter = ac.createBiquadFilter();
+      const gain = ac.createGain();
+      filter.type = filterType;
+      filter.frequency.setValueAtTime(frequency, ac.currentTime);
+      gain.gain.setValueAtTime(volume, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + duration);
+      noise.buffer = buffer;
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ac.destination);
+      noise.start();
+    }
+
+    function soundWeaponSwing() {
+      playFilteredNoise(.13, .08, "highpass", 1200);
+      playTone(760, .08, "triangle", .05, 320);
+    }
+
+    function soundImpact(strong = false) {
+      playFilteredNoise(strong ? .32 : .22, strong ? .24 : .16, "lowpass", strong ? 360 : 520);
+      playTone(strong ? 82 : 120, strong ? .22 : .14, "sawtooth", strong ? .18 : .10, strong ? 48 : 70);
+      setTimeout(() => playFilteredNoise(.07, .09, "bandpass", 900), 55);
+    }
+
+    function soundBossRoar() {
+      playTone(95, .45, "sawtooth", .18, 55);
+      playFilteredNoise(.55, .20, "lowpass", 280);
+      setTimeout(() => playTone(70, .32, "square", .12, 45), 180);
+    }
+
+    function soundCorrect() {
+      soundWeaponSwing();
+      setTimeout(() => soundImpact(isBossLevel() || isDoubleBossLevel()), 90);
+      setTimeout(() => playTone(523, .07, "square", .07), 160);
+      setTimeout(() => playTone(784, .09, "triangle", .08), 240);
+    }
+
+    function soundWrong() {
+      soundImpact(true);
+      setTimeout(() => playTone(180, .22, "sawtooth", .11, 80), 70);
+    }
+
+    function soundWin() {
+      playFilteredNoise(.32, .16, "highpass", 1400);
+      [392, 523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => playTone(f, .13, "triangle", .12), 80 + i * 90));
+      setTimeout(() => playFilteredNoise(.20, .10, "bandpass", 1000), 650);
+    }
+
+    function soundStar() {
+      [880, 1175, 1568, 2093].forEach((f, i) => setTimeout(() => playTone(f, .10, "sine", .12), i * 75));
+      setTimeout(() => playFilteredNoise(.16, .06, "highpass", 1800), 120);
+    }
+
+    function soundShield() {
+      playTone(260, .18, "triangle", .11, 520);
+      setTimeout(() => playTone(520, .15, "triangle", .09, 900), 110);
+      playFilteredNoise(.22, .08, "bandpass", 1100);
+    }
+
+    function soundFreeze() {
+      [1200, 980, 760, 540].forEach((f, i) => setTimeout(() => playTone(f, .12, "sine", .09), i * 70));
+      playFilteredNoise(.35, .11, "highpass", 2200);
+    }
+
+    function soundCutscene() {
+      soundBossRoar();
+      setTimeout(() => playTone(330, .18, "square", .10), 260);
+      setTimeout(() => playTone(660, .22, "triangle", .12), 420);
+    }
+
+
+    let selectedMiniGame = "rapid";
+    let miniScore = 0;
+    let miniTimeLeft = 0;
+    let miniTimer = null;
+    let miniActive = false;
+    let miniRapidAnswer = 0;
+    let memorySequence = [];
+    let memoryStep = 0;
+    let memoryRound = 0;
+
+    function openMiniGame(type) {
+      selectedMiniGame = type;
+      miniActive = false;
+      clearInterval(miniTimer);
+      $("miniGameModal").classList.add("show");
+      $("miniScore").textContent = 0;
+      $("miniReward").textContent = "Ready";
+      $("miniTime").textContent = type === "memory" ? "Rounds" : "15";
+      $("miniStartButton").textContent = "Start";
+
+      const titles = {
+        rapid: "⚡ Math Dash",
+        coin: "🪙 Coin Catch",
+        memory: "🧠 Memory Match"
+      };
+      const messages = {
+        rapid: "Answer as many quick math problems as you can in 15 seconds.",
+        coin: "Tap the falling coins before time runs out.",
+        memory: "Watch the hero pattern, then repeat it. Survive 5 rounds for a big reward."
+      };
+      $("miniGameTitle").textContent = titles[type] || "Mini Game";
+      $("miniGameMessage").textContent = messages[type];
+      $("miniGamePlayfield").innerHTML = `<div class="mini-question">Press Start!</div>`;
+    }
+
+    function closeMiniGame() {
+      miniActive = false;
+      clearInterval(miniTimer);
+      $("miniGameModal").classList.remove("show");
+      answerInput.focus();
+    }
+
+    function startSelectedMiniGame() {
+      if (miniActive) return;
+      if (selectedMiniGame === "rapid") startRapidMath();
+      else if (selectedMiniGame === "coin") startCoinCatch();
+      else startMemoryMatch();
+    }
+
+    function beginTimedMiniGame(seconds) {
+      miniScore = 0;
+      miniTimeLeft = seconds;
+      miniActive = true;
+      $("miniScore").textContent = miniScore;
+      $("miniTime").textContent = miniTimeLeft;
+      $("miniReward").textContent = "Playing";
+      $("miniStartButton").textContent = "Playing...";
+      clearInterval(miniTimer);
+      miniTimer = setInterval(() => {
+        miniTimeLeft--;
+        $("miniTime").textContent = miniTimeLeft;
+        if (miniTimeLeft <= 0) finishMiniGame();
+      }, 1000);
+    }
+
+    function finishMiniGame(extraReward = {}) {
+      if (!miniActive && selectedMiniGame !== "memory") return;
+      miniActive = false;
+      clearInterval(miniTimer);
+      const coinPrize = extraReward.coins ?? Math.max(10, miniScore * 8);
+      const starPrize = extraReward.stars ?? (miniScore >= 8 ? 1 : 0);
+      const potionPrize = extraReward.potions ?? (miniScore >= 12 ? 1 : 0);
+      coins += coinPrize;
+      stars += starPrize;
+      potions += potionPrize;
+      $("miniReward").textContent = `+${coinPrize} coins${starPrize ? `, +${starPrize} ⭐` : ""}${potionPrize ? `, +${potionPrize} ❤️` : ""}`;
+      $("miniGameMessage").textContent = `Nice! You earned ${coinPrize} coins${starPrize ? `, ${starPrize} Power Star` : ""}${potionPrize ? `, ${potionPrize} potion` : ""}.`;
+      $("miniStartButton").textContent = "Play Again";
+      addParticles(window.innerWidth / 2, window.innerHeight / 2, 45, "🪙");
+      soundWin();
+      updateStats();
+    }
+
+    function startRapidMath() {
+      beginTimedMiniGame(15);
+      $("miniGameMessage").textContent = "Pick the right answer fast!";
+      nextRapidQuestion();
+    }
+
+    function nextRapidQuestion() {
+      if (!miniActive) return;
+      const a = getRandomInt(2, 12 + difficultyTier() * 3);
+      const b = getRandomInt(2, 12 + difficultyTier() * 3);
+      const mode = getRandomInt(1, 3);
+      let text;
+      if (mode === 1) { miniRapidAnswer = a + b; text = `${a} + ${b}`; }
+      else if (mode === 2) { miniRapidAnswer = Math.max(a, b) - Math.min(a, b); text = `${Math.max(a,b)} - ${Math.min(a,b)}`; }
+      else { miniRapidAnswer = a * getRandomInt(2, 9); text = `${a} × ${miniRapidAnswer / a}`; }
+      const choices = new Set([miniRapidAnswer]);
+      while (choices.size < 4) choices.add(miniRapidAnswer + getRandomInt(-10, 10));
+      const shuffled = [...choices].sort(() => Math.random() - .5);
+      $("miniGamePlayfield").innerHTML = `<div class="mini-question">${text} = ?</div>` + shuffled.map(n => `<button class="mini-answer-btn" onclick="answerRapid(${n})">${n}</button>`).join("");
+    }
+
+    function answerRapid(value) {
+      if (!miniActive) return;
+      if (value === miniRapidAnswer) {
+        miniScore++;
+        $("miniScore").textContent = miniScore;
+        soundCorrect();
+        nextRapidQuestion();
+      } else {
+        miniScore = Math.max(0, miniScore - 1);
+        $("miniScore").textContent = miniScore;
+        soundWrong();
+        $("miniGameMessage").textContent = `Oops! It was ${miniRapidAnswer}.`;
+        nextRapidQuestion();
+      }
+    }
+
+    function startCoinCatch() {
+      beginTimedMiniGame(15);
+      $("miniGameMessage").textContent = "Tap coins as fast as you can!";
+      spawnCoin();
+    }
+
+    function spawnCoin() {
+      if (!miniActive) return;
+      const field = $("miniGamePlayfield");
+      field.innerHTML = "";
+      for (let i = 0; i < Math.min(5, 1 + Math.floor(miniScore / 4)); i++) {
+        const coin = document.createElement("button");
+        coin.className = "coin-target";
+        coin.textContent = "🪙";
+        coin.style.left = getRandomInt(8, Math.max(8, field.clientWidth - 72)) + "px";
+        coin.style.top = getRandomInt(8, Math.max(8, field.clientHeight - 72)) + "px";
+        coin.onclick = () => {
+          if (!miniActive) return;
+          miniScore++;
+          $("miniScore").textContent = miniScore;
+          soundStar();
+          spawnCoin();
+        };
+        field.appendChild(coin);
+      }
+      setTimeout(() => { if (miniActive) spawnCoin(); }, Math.max(450, 1200 - miniScore * 25));
+    }
+
+    function startMemoryMatch() {
+      miniActive = true;
+      miniScore = 0;
+      memoryRound = 0;
+      memorySequence = [];
+      $("miniScore").textContent = 0;
+      $("miniReward").textContent = "Playing";
+      $("miniStartButton").textContent = "Playing...";
+      $("miniGameMessage").textContent = "Watch the pattern...";
+      nextMemoryRound();
+    }
+
+    function drawMemoryTiles(disabled = true) {
+      const emojis = ["🦸", "⚡", "⭐", "🛡️", "🧠", "🪙", "🔥", "💎", "🚀"];
+      $("miniGamePlayfield").innerHTML = `<div class="memory-grid">${emojis.map((e,i) => `<button id="memoryTile${i}" class="memory-tile" ${disabled ? "disabled" : ""} onclick="pickMemory(${i})">${e}</button>`).join("")}</div>`;
+    }
+
+    function nextMemoryRound() {
+      if (!miniActive) return;
+      memoryRound++;
+      memoryStep = 0;
+      miniScore = memoryRound - 1;
+      $("miniScore").textContent = miniScore;
+      $("miniTime").textContent = `${memoryRound}/5`;
+      memorySequence.push(getRandomInt(0, 8));
+      drawMemoryTiles(true);
+      $("miniGameMessage").textContent = `Round ${memoryRound}: watch carefully.`;
+      memorySequence.forEach((tile, index) => {
+        setTimeout(() => flashMemoryTile(tile), 550 + index * 600);
+      });
+      setTimeout(() => {
+        drawMemoryTiles(false);
+        $("miniGameMessage").textContent = "Your turn! Repeat the pattern.";
+      }, 750 + memorySequence.length * 600);
+    }
+
+    function flashMemoryTile(index) {
+      const tile = $(`memoryTile${index}`);
+      if (!tile) return;
+      tile.classList.add("lit");
+      soundStar();
+      setTimeout(() => tile.classList.remove("lit"), 350);
+    }
+
+    function pickMemory(index) {
+      if (!miniActive) return;
+      flashMemoryTile(index);
+      if (index !== memorySequence[memoryStep]) {
+        miniActive = false;
+        $("miniGameMessage").textContent = `Pattern broken! You reached round ${memoryRound}.`;
+        finishMiniGame({ coins: Math.max(10, (memoryRound - 1) * 20), stars: memoryRound >= 4 ? 1 : 0, potions: 0 });
+        return;
+      }
+      memoryStep++;
+      if (memoryStep >= memorySequence.length) {
+        if (memoryRound >= 5) {
+          miniScore = 5;
+          $("miniScore").textContent = miniScore;
+          finishMiniGame({ coins: 150, stars: 2, potions: 1 });
+        } else {
+          $("miniGameMessage").textContent = "Great memory! Next round...";
+          setTimeout(nextMemoryRound, 900);
+        }
+      }
+    }
+
+
+
+
+    function cinematicToast(text) {
+      const el = document.createElement("div");
+      el.className = "cinematic-toast";
+      el.textContent = text;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1100);
+    }
+
+    function impactFlashAt(el) {
+      const r = el.getBoundingClientRect();
+      const x = ((r.left + r.width / 2) / window.innerWidth * 100).toFixed(1) + "%";
+      const y = ((r.top + r.height / 2) / window.innerHeight * 100).toFixed(1) + "%";
+      const flash = document.createElement("div");
+      flash.className = "impact-flash";
+      flash.style.setProperty("--fx-x", x);
+      flash.style.setProperty("--fx-y", y);
+      document.body.appendChild(flash);
+      setTimeout(() => flash.remove(), 350);
+    }
+
+    function triggerUltimateMode(label = "ULTIMATE TEAM ATTACK!") {
+      document.body.classList.add("ultimate-mode");
+      cinematicToast(label);
+      setTimeout(() => document.body.classList.remove("ultimate-mode"), 1200);
+    }
+
+    function showVictoryCutscene(defeatedBossCount, defeatedBossLabel) {
+      const title = defeatedBossCount > 1 ? `${defeatedBossLabel} DEFEATED!` : defeatedBossCount === 1 ? "BOSS DEFEATED!" : "MISSION CLEAR!";
+      const subtitle = defeatedBossCount > 1 ? "The superhero team crushed the villain squad!" : defeatedBossCount === 1 ? "A giant villain has fallen!" : "Hero City is safe for now.";
+      const dialogue = defeatedBossCount > 1
+        ? "Team combo finished! Collect your rewards, upgrade your gear, and get ready for the next cinematic battle."
+        : "Great answers power great heroes. Keep your streak alive for bigger rewards.";
+      showCutscene(title, subtitle, dialogue, getHeroTeamNames());
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = $("soundButton");
+      btn.textContent = soundEnabled ? "Sound: On" : "Sound: Off";
+      btn.className = soundEnabled ? "green-button" : "secondary-button";
+      if (soundEnabled) soundCutscene();
+    }
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+
+    function floatingText(text, x, y) {
+      const el = document.createElement("div");
+      el.className = "floating";
+      el.textContent = text;
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 950);
+    }
+
+    function centerOf(el) {
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }
+
+    function screenShake() {
+      document.body.classList.add("shake-screen");
+      setTimeout(() => document.body.classList.remove("shake-screen"), 340);
+    }
+
+    function getTheme() {
+      let unlocked = themes.filter(t => level >= t.unlock);
+      return unlocked[unlocked.length - 1] || themes[0];
+    }
+
+    function getHeroTeam() {
+      const unlocked = themes.filter(t => level >= t.unlock);
+      const count = Math.min(5, 1 + Math.floor((level - 1) / 30));
+      const team = unlocked.slice(-count);
+      return team.length ? team : [themes[0]];
+    }
+
+    function getHeroTeamIcons() {
+      return getHeroTeam().map(h => h.hero).join(" ");
+    }
+
+    function getHeroTeamNames() {
+      return getHeroTeam().map(h => h.heroName).join(" + ");
+    }
+
+    function getBossCount() {
+      if (level % 60 === 0) return 4;
+      if (level % 30 === 0) return 3;
+      if (level % 15 === 0) return 2;
+      return isBossLevel() ? 1 : 0;
+    }
+
+    function getBossIcons() {
+      const icons = ["👹", "👺", "🧛", "🧟"];
+      const count = getBossCount();
+      return count > 0 ? icons.slice(0, count).join(" ") : getTheme().villain;
+    }
+
+    function getBossBattleName() {
+      const count = getBossCount();
+      if (count === 4) return "QUAD BOSS BATTLE";
+      if (count === 3) return "TRIPLE BOSS BATTLE";
+      if (count === 2) return "DOUBLE BOSS BATTLE";
+      if (count === 1) return "BOSS BATTLE";
+      return "";
+    }
+
+    function applyTheme() {
+      const theme = getTheme();
+      document.documentElement.style.setProperty("--primary", theme.primary);
+      document.documentElement.style.setProperty("--secondary", theme.secondary);
+      document.documentElement.style.setProperty("--bg1", theme.bg1);
+      document.documentElement.style.setProperty("--bg2", theme.bg2);
+
+      const bossCount = getBossCount();
+      const bossLabel = getBossBattleName();
+      const heroTeam = getHeroTeam();
+      const heroIcons = heroTeam.map(h => `<span>${h.hero}</span>`).join("");
+      const bossIcons = getBossIcons().split(" ").map(icon => `<span>${icon}</span>`).join("");
+
+      $("themeBanner").textContent = `${theme.name}${bossLabel ? " — " + bossLabel : ""}`;
+      $("heroEmoji").innerHTML = `<span class="team-sprite">${heroIcons}</span>`;
+      $("heroName").textContent = heroTeam.length > 1 ? `Hero Team: ${getHeroTeamNames()}` : theme.heroName;
+      $("villainEmoji").innerHTML = bossCount > 1 ? `<span class="enemy-squad-sprite">${bossIcons}</span>` : bossCount === 1 ? "👹" : theme.villain;
+      $("villainName").textContent = bossCount > 1 ? `${bossLabel}: ${theme.villainName} Squad` : bossCount === 1 ? `Boss ${theme.villainName}` : theme.villainName;
+      $("bossWarning").textContent = bossLabel ? `⚠️ ${bossLabel} ⚠️` : "⚠️ BOSS BATTLE ⚠️";
+      $("bossWarning").classList.toggle("show", bossCount > 0);
+      $("bossWarning").classList.toggle("double-boss", bossCount > 1);
+    }
+
+    function setPlayerName() {
+      const cleanName = playerNameInput.value.trim().slice(0, 18);
+      playerName = cleanName || "Player 1";
+      localStorage.setItem("smq3PlayerName", playerName);
+      currentPlayer.textContent = playerName;
+      messageEl.textContent = `Welcome, ${playerName}!`;
+    }
+
+    function getLeaderboard() {
+      try { return JSON.parse(localStorage.getItem("smq3Leaderboard") || "[]"); }
+      catch { return []; }
+    }
+
+    function renderLeaderboard() {
+      const board = getLeaderboard().sort((a,b) => b.level - a.level || b.score - a.score || b.coins - a.coins).slice(0, 10);
+      leaderboardBody.innerHTML = "";
+      if (board.length === 0) {
+        leaderboardBody.innerHTML = `<tr><td colspan="4">No scores yet.</td></tr>`;
+        return;
+      }
+      board.forEach((entry, index) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `<td>${index + 1}</td><td>${entry.name}</td><td>${entry.level}</td><td>${entry.score}</td>`;
+        leaderboardBody.appendChild(row);
+      });
+    }
+
+    function saveScore() {
+      setPlayerName();
+      const board = getLeaderboard();
+      board.push({ name: playerName, level: Math.min(level, MAX_LEVEL), score, coins, date: new Date().toISOString() });
+      localStorage.setItem("smq3Leaderboard", JSON.stringify(board));
+      renderLeaderboard();
+      messageEl.textContent = `🏆 Score saved for ${playerName}!`;
+    }
+
+    function clearLeaderboard() {
+      localStorage.removeItem("smq3Leaderboard");
+      renderLeaderboard();
+      messageEl.textContent = "Leaderboard cleared.";
+    }
+
+    function getActiveWeapon() {
+      return weapons.find(w => w.id === activeWeaponId) || weapons[0];
+    }
+
+    function showStoreTab(tab) {
+      storeTab = tab;
+      renderStore();
+    }
+
+    function purchaseWeapon(id) {
+      const weapon = weapons.find(w => w.id === id);
+      if (!weapon) return;
+      if (level < weapon.unlock) {
+        messageEl.textContent = `${weapon.name} unlocks at level ${weapon.unlock}.`;
+        soundWrong();
+        return;
+      }
+      if (ownedWeaponIds.includes(id)) {
+        equipWeapon(id);
+        return;
+      }
+      if (coins < weapon.cost) {
+        messageEl.textContent = `Need ${weapon.cost - coins} more coins for ${weapon.name}.`;
+        soundWrong();
+        return;
+      }
+      coins -= weapon.cost;
+      ownedWeaponIds.push(id);
+      equipWeapon(id);
+      messageEl.textContent = `Bought and equipped ${weapon.emoji} ${weapon.name}!`;
+      soundStar();
+      updateStats();
+    }
+
+    function equipWeapon(id) {
+      if (!ownedWeaponIds.includes(id)) return;
+      activeWeaponId = id;
+      const weapon = getActiveWeapon();
+      messageEl.textContent = `Equipped ${weapon.emoji} ${weapon.name}.`;
+      updateStats();
+    }
+
+    function purchasePower(id) {
+      const power = powers.find(p => p.id === id);
+      if (!power) return;
+      if (coins < power.cost) {
+        messageEl.textContent = `Need ${power.cost - coins} more coins for ${power.name}.`;
+        soundWrong();
+        return;
+      }
+      coins -= power.cost;
+      powerInventory[id] = (powerInventory[id] || 0) + 1;
+      messageEl.textContent = `Bought ${power.emoji} ${power.name}!`;
+      soundStar();
+      updateStats();
+    }
+
+    function useStorePower(id) {
+      if ((powerInventory[id] || 0) <= 0) {
+        messageEl.textContent = "Buy that power first!";
+        soundWrong();
+        return;
+      }
+
+      if (id === "superPotion") {
+        if (playerHealth >= 5) {
+          messageEl.textContent = "Health is already full!";
+          return;
+        }
+        powerInventory[id]--;
+        playerHealth = 5;
+        const c = centerOf(heroCard);
+        floatingText("FULL HEALTH!", c.x - 95, c.y - 80);
+        addParticles(c.x, c.y, 35, "💖");
+        soundStar();
+      } else if (id === "bossFreeze") {
+        if (!isBossLevel()) {
+          messageEl.textContent = "Boss Freeze can only be used on boss levels.";
+          return;
+        }
+        powerInventory[id]--;
+        const freezeDamage = getBossCount() > 1 ? 3 + getBossCount() * 2 : 3;
+        villainHealth = Math.max(0, villainHealth - freezeDamage);
+        const c = centerOf(villainCard);
+        floatingText(getBossCount() > 1 ? "SQUAD FROZEN!" : "FROZEN!", c.x - 95, c.y - 90);
+        addParticles(c.x, c.y, 35, "🧊");
+        screenShake();
+        soundStar();
+        if (villainHealth <= 0) beatVillain();
+      } else {
+        messageEl.textContent = "This power activates automatically on your next answer.";
+      }
+      updateStats();
+    }
+
+    function renderStore() {
+      const grid = $("storeGrid");
+      const activeGear = $("activeGear");
+      if (!grid || !activeGear) return;
+      grid.innerHTML = "";
+
+      if (storeTab === "weapons") {
+        weapons.forEach(w => {
+          const owned = ownedWeaponIds.includes(w.id);
+          const locked = level < w.unlock;
+          const active = activeWeaponId === w.id;
+          const div = document.createElement("div");
+          div.className = `store-card ${owned ? "owned" : ""}`;
+          const buttonLabel = locked ? `Level ${w.unlock}` : active ? "Equipped" : owned ? "Equip" : `Buy ${w.cost}`;
+          div.innerHTML = `${w.emoji}<br>${w.name}<br><small>${w.desc}</small><br><small>${owned ? "Owned" : locked ? "Locked" : w.cost + " coins"}</small><br><button onclick="purchaseWeapon('${w.id}')">${buttonLabel}</button>`;
+          grid.appendChild(div);
+        });
+      } else {
+        powers.forEach(p => {
+          const count = powerInventory[p.id] || 0;
+          const div = document.createElement("div");
+          div.className = "store-card";
+          div.innerHTML = `${p.emoji}<br>${p.name}<br><small>${p.desc}</small><br><small>Owned: ${count}</small><br><button onclick="purchasePower('${p.id}')">Buy ${p.cost}</button><button onclick="useStorePower('${p.id}')">Use</button>`;
+          grid.appendChild(div);
+        });
+      }
+
+      const weapon = getActiveWeapon();
+      activeGear.innerHTML = `Active Weapon: ${weapon.emoji} ${weapon.name}<br>Damage: ${weapon.damage}`;
+    }
+
+    function saveState() {
+      const theme = getTheme();
+      return {
+        level,
+        score,
+        coins,
+        stars,
+        potions,
+        activeWeaponId,
+        ownedWeaponIds,
+        powerInventory,
+        playerHealth,
+        villainHealth,
+        maxVillainHealth,
+        streak,
+        bestStreak,
+        playerName,
+        heroIcon: theme.hero,
+        heroTitle: theme.heroName,
+        worldName: theme.name,
+        savedAt: new Date().toLocaleString()
+      };
+    }
+
+    function loadState(state) {
+      level = state.level || 1;
+      score = state.score || 0;
+      coins = state.coins || 0;
+      stars = state.stars || 0;
+      potions = state.potions ?? 1;
+      activeWeaponId = state.activeWeaponId || "mathSword";
+      ownedWeaponIds = Array.isArray(state.ownedWeaponIds) && state.ownedWeaponIds.length ? state.ownedWeaponIds : ["mathSword"];
+      powerInventory = state.powerInventory || {};
+      playerHealth = state.playerHealth || 5;
+      villainHealth = state.villainHealth || 3;
+      maxVillainHealth = state.maxVillainHealth || 3;
+      streak = state.streak || 0;
+      bestStreak = state.bestStreak || 0;
+      playerName = state.playerName || playerName;
+      localStorage.setItem("smq3PlayerName", playerName);
+      playerNameInput.value = playerName;
+      currentPlayer.textContent = playerName;
+      updateStats();
+      generateQuestion();
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function refreshSaveSlots() {
+      for (let slot = 1; slot <= 3; slot++) {
+        const container = $(`slotInfo${slot}`);
+        if (!container) continue;
+
+        let data = null;
+        try {
+          const raw = localStorage.getItem(`smq3SaveSlot${slot}`);
+          data = raw ? JSON.parse(raw) : null;
+        } catch {
+          data = null;
+        }
+
+        if (!data) {
+          container.innerHTML = `<span class="save-empty">Empty Slot</span>`;
+          continue;
+        }
+
+        const heroIcon = data.heroIcon || getTheme().hero || "🦸";
+        const heroTitle = escapeHtml(data.heroTitle || "Hero");
+        const worldName = escapeHtml(data.worldName || "Hero City");
+        const name = escapeHtml(data.playerName || "Player 1");
+        const savedAt = escapeHtml(data.savedAt || "Unknown time");
+
+        container.innerHTML = `
+          <span class="save-hero-icon">${heroIcon}</span>
+          <strong>${heroTitle}</strong><br>
+          ${name}<br>
+          Level ${data.level || 1} • 🪙 ${data.coins || 0} • ⭐ ${data.stars || 0}<br>
+          <span class="save-world">${worldName}</span>
+          <span class="save-world">Saved: ${savedAt}</span>
+        `;
+      }
+    }
+
+    function saveSlot(slot) {
+      localStorage.setItem(`smq3SaveSlot${slot}`, JSON.stringify(saveState()));
+      refreshSaveSlots();
+      messageEl.textContent = `Saved to Slot ${slot}.`;
+    }
+
+    function loadSlot(slot) {
+      const raw = localStorage.getItem(`smq3SaveSlot${slot}`);
+      if (!raw) {
+        messageEl.textContent = `Slot ${slot} is empty.`;
+        return;
+      }
+      loadState(JSON.parse(raw));
+      refreshSaveSlots();
+      messageEl.textContent = `Loaded Slot ${slot}.`;
+    }
+
+    function showCutscene(title, subtitle, dialogue = null, speaker = null) {
+      const theme = getTheme();
+      const bossCount = getBossCount();
+      const bossLabel = getBossBattleName();
+      const bossMode = bossCount > 0 || /boss|warning|down|duo|triple|quad|squad/i.test(title + " " + subtitle);
+      cutsceneTitle.textContent = title;
+      cutsceneSubtitle.textContent = subtitle;
+      cutsceneHero.innerHTML = getHeroTeamIcons().split(" ").map(e => `<span>${e}</span>`).join(" ");
+      cutsceneVillain.innerHTML = (bossMode ? getBossIcons() : theme.villain).split(" ").map(e => `<span>${e}</span>`).join(" ");
+      cutsceneSpeaker.textContent = speaker || (bossMode ? `${bossLabel || "Boss Battle"} ${theme.villainName}` : (getHeroTeam().length > 1 ? "Hero Team" : theme.heroName));
+      cutsceneDialogue.textContent = dialogue || (bossMode
+        ? "Multiple villains are attacking at once. Bring your whole hero team, strongest weapon, and best powers!"
+        : "Solve the mission. Power up. Save Hero City!");
+      cutscene.classList.remove("show");
+      void cutscene.offsetWidth;
+      cutscene.classList.add("show");
+      soundCutscene();
+    }
+
+    function hideCutscene() {
+      cutscene.classList.remove("show");
+      answerInput.focus();
+    }
+
+    function difficultyTier() {
+      if (level <= 50) return 1;
+      if (level <= 100) return 2;
+      if (level <= 175) return 3;
+      if (level <= 250) return 4;
+      return 5;
+    }
+
+    function isBossLevel() {
+      return level % 5 === 0 && level % 15 !== 0;
+    }
+
+    function isDoubleBossLevel() {
+      return level % 15 === 0;
+    }
+
+    function bossBonusHealth() {
+      const count = getBossCount();
+      return count > 1 ? 6 + (count * 5) : count === 1 ? 4 : 0;
+    }
+
+    function getRandomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function generateQuestion() {
+      if (level > MAX_LEVEL) {
+        questionEl.textContent = "You saved the Math Multiverse!";
+        messageEl.textContent = "🏆 You beat all 300 levels!";
+        saveScore();
+        return;
+      }
+
+      answerInput.value = "";
+      answerInput.focus();
+
+      const tier = difficultyTier();
+      const questionType = getRandomInt(1, tier >= 3 ? 8 : 5);
+      let n1, n2;
+
+      if (questionType === 1) {
+        n1 = getRandomInt(10 * tier, 200 * tier);
+        n2 = getRandomInt(10 * tier, 200 * tier);
+        correctAnswer = n1 + n2;
+        questionEl.textContent = `${n1} + ${n2} = ?`;
+      } else if (questionType === 2) {
+        n1 = getRandomInt(50 * tier, 250 * tier);
+        n2 = getRandomInt(10, 150 * tier);
+        if (n2 > n1) [n1, n2] = [n2, n1];
+        correctAnswer = n1 - n2;
+        questionEl.textContent = `${n1} - ${n2} = ?`;
+      } else if (questionType === 3) {
+        n1 = getRandomInt(2, 12);
+        n2 = getRandomInt(2, 12);
+        correctAnswer = n1 * n2;
+        questionEl.textContent = `${n1} × ${n2} = ?`;
+      } else if (questionType === 4) {
+        n2 = getRandomInt(2, 12);
+        correctAnswer = getRandomInt(2, 12);
+        n1 = n2 * correctAnswer;
+        questionEl.textContent = `${n1} ÷ ${n2} = ?`;
+      } else if (questionType === 5) {
+        const groups = getRandomInt(3, 9);
+        const each = getRandomInt(2, 12);
+        correctAnswer = groups * each;
+        questionEl.textContent = `A superhero has ${groups} teams with ${each} heroes on each team. How many heroes total?`;
+      } else if (questionType === 6) {
+        const denominator = [2, 3, 4, 5, 6, 8, 10][getRandomInt(0, 6)];
+        const whole = denominator * getRandomInt(2, 12);
+        correctAnswer = whole / denominator;
+        questionEl.textContent = `A power crystal has ${whole} points. One ${denominator}th is used. How many points is that?`;
+      } else if (questionType === 7) {
+        const startHour = getRandomInt(1, 10);
+        const addHours = getRandomInt(1, 5);
+        correctAnswer = startHour + addHours;
+        questionEl.textContent = `Training starts at ${startHour}:00 and lasts ${addHours} hours. What hour does it end?`;
+      } else {
+        const quarters = getRandomInt(1, 8);
+        correctAnswer = quarters * 25;
+        questionEl.textContent = `A hero has ${quarters} quarters. How many cents is that?`;
+      }
+
+      updateStats();
+    }
+
+    function updateStats() {
+      $("level").textContent = level;
+      $("score").textContent = score;
+      $("coins").textContent = coins;
+      $("stars").textContent = stars;
+      $("streak").textContent = streak;
+      $("playerHealth").textContent = playerHealth;
+      $("villainHealth").textContent = villainHealth;
+      $("playerBar").style.width = Math.max(0, playerHealth / 5 * 100) + "%";
+      $("villainBar").style.width = Math.max(0, villainHealth / maxVillainHealth * 100) + "%";
+      $("levelProgress").style.width = Math.min(100, level / MAX_LEVEL * 100) + "%";
+      $("invStars").textContent = stars;
+      $("invPotions").textContent = potions;
+      $("invCoins").textContent = coins;
+      $("bestStreak").textContent = bestStreak;
+      currentPlayer.textContent = playerName;
+      renderUnlocks();
+      renderAchievements();
+      renderStore();
+      applyTheme();
+    }
+
+    function renderUnlocks() {
+      const box = $("heroUnlocks");
+      box.innerHTML = "";
+      themes.forEach(t => {
+        const div = document.createElement("div");
+        div.className = `unlock-card ${level >= t.unlock ? "unlocked" : ""}`;
+        div.innerHTML = `${t.hero}<br>${t.heroName}<br><small>${level >= t.unlock ? "Unlocked" : "Level " + t.unlock}</small>`;
+        box.appendChild(div);
+      });
+    }
+
+    function renderAchievements() {
+      const box = $("achievementGrid");
+      box.innerHTML = "";
+      achievements.forEach(a => {
+        const unlocked = a.test();
+        const div = document.createElement("div");
+        div.className = `badge-card ${unlocked ? "unlocked" : ""}`;
+        div.innerHTML = `${a.emoji}<br>${a.label}<br><small>${unlocked ? "Unlocked" : "Locked"}</small>`;
+        box.appendChild(div);
+      });
+    }
+
+    function checkAnswer() {
+      if (playerHealth <= 0 || level > MAX_LEVEL) return;
+
+      const userAnswer = Number(answerInput.value);
+      if (answerInput.value === "") {
+        messageEl.textContent = "Type an answer first!";
+        return;
+      }
+
+      if (userAnswer === correctAnswer) {
+        streak++;
+        bestStreak = Math.max(bestStreak, streak);
+        localStorage.setItem("smq3BestStreak", bestStreak);
+        const bossCount = getBossCount();
+        score += bossCount > 1 ? 3 + bossCount * 2 : bossCount === 1 ? 3 : 1;
+        let coinReward = 5 + difficultyTier() + (bossCount > 1 ? 15 * bossCount : bossCount === 1 ? 10 : 0);
+        let attackDamage = getActiveWeapon().damage;
+        if ((powerInventory.doubleDamage || 0) > 0) {
+          powerInventory.doubleDamage--;
+          attackDamage *= 2;
+          messageEl.textContent = "💥 Double Damage activated!";
+        }
+        if ((powerInventory.coinMagnet || 0) > 0) {
+          powerInventory.coinMagnet--;
+          coinReward *= 2;
+        }
+        coins += coinReward;
+        villainHealth = Math.max(0, villainHealth - attackDamage);
+
+        heroCard.classList.add("hero-attack");
+        villainCard.classList.add("hit");
+        setTimeout(() => {
+          heroCard.classList.remove("hero-attack");
+          villainCard.classList.remove("hit");
+        }, 420);
+
+        const c = centerOf(villainCard);
+        floatingText(["POW!", "ZAP!", "BAM!", "BOOM!"][getRandomInt(0,3)], c.x - 55, c.y - 70);
+        addParticles(c.x, c.y, 24, ["✨","⚡","💫"][getRandomInt(0,2)]);
+        impactFlashAt(villainCard);
+        if (bossCount > 1 || streak > 0 && streak % 5 === 0) triggerUltimateMode(bossCount > 1 ? "TEAM COMBO!" : "STREAK POWER!");
+        screenShake();
+        soundCorrect();
+
+        messageEl.textContent = bossCount > 1 ? `✅ Hero team strike! ${attackDamage} damage to the ${getBossBattleName().toLowerCase()}!` : bossCount === 1 ? `✅ Critical boss hit! ${attackDamage} damage!` : `✅ Correct! ${getActiveWeapon().emoji} ${attackDamage} damage!`;
+
+        if (score % 10 === 0) {
+          stars++;
+          soundStar();
+          messageEl.textContent = "⭐ Correct! You earned a Power Star!";
+        }
+
+        if (streak % 7 === 0) {
+          potions++;
+          messageEl.textContent = "❤️ 7-answer streak! You earned a potion!";
+        }
+      } else {
+        streak = 0;
+        if ((powerInventory.shield || 0) > 0) {
+          powerInventory.shield--;
+          messageEl.textContent = `🛡️ Shield Block saved you! The answer was ${correctAnswer}.`;
+          soundStar();
+          updateStats();
+          setTimeout(generateQuestion, 1200);
+          return;
+        }
+        playerHealth--;
+        villainCard.classList.add("villain-attack");
+        heroCard.classList.add("hit");
+        setTimeout(() => {
+          villainCard.classList.remove("villain-attack");
+          heroCard.classList.remove("hit");
+        }, 420);
+
+        const c = centerOf(heroCard);
+        floatingText(["OUCH!", "WHAM!", "UH-OH!"][getRandomInt(0,2)], c.x - 70, c.y - 70);
+        addParticles(c.x, c.y, 18, "💥");
+        impactFlashAt(heroCard);
+        cinematicToast("VILLAIN COUNTER!");
+        screenShake();
+        soundWrong();
+
+        messageEl.textContent = `❌ The answer was ${correctAnswer}. The villain hit back!`;
+      }
+
+      if (playerHealth <= 0) {
+        messageEl.textContent = "💀 Game Over! Score saved!";
+        saveScore();
+        updateStats();
+        return;
+      }
+
+      if (villainHealth <= 0) {
+        beatVillain();
+      }
+
+      updateStats();
+      setTimeout(generateQuestion, 1200);
+    }
+
+    function beatVillain() {
+      const defeatedBossCount = getBossCount();
+      const defeatedBoss = defeatedBossCount > 0;
+      const defeatedBossLabel = defeatedBossCount > 1 ? getBossBattleName() : defeatedBoss ? "BOSS BATTLE" : "";
+      level++;
+      coins += defeatedBossCount > 1 ? 70 * defeatedBossCount : defeatedBoss ? 60 : 20;
+      if (defeatedBossCount > 1) {
+        stars += defeatedBossCount;
+        potions += Math.max(1, defeatedBossCount - 1);
+      }
+      if (level % 10 === 1) stars++;
+      if (level % 15 === 0) potions++;
+
+      const c = centerOf(villainCard);
+      floatingText(defeatedBossCount > 1 ? `${defeatedBossLabel} DOWN!` : defeatedBoss ? "BOSS DOWN!" : "+20 COINS!", c.x - 140, c.y - 100);
+      addParticles(c.x, c.y, defeatedBossCount > 1 ? 55 + defeatedBossCount * 18 : 42, defeatedBossCount > 1 ? "🏆" : "🪙");
+      soundWin();
+      if (defeatedBossCount > 0 || level % 3 === 0) {
+        setTimeout(() => showVictoryCutscene(defeatedBossCount, defeatedBossLabel), 450);
+      }
+
+      maxVillainHealth = Math.min(45, 2 + Math.ceil(level / 20) + bossBonusHealth());
+      villainHealth = maxVillainHealth;
+
+      if (level > MAX_LEVEL) {
+        messageEl.textContent = "🏆 You beat all 300 levels and became a Math Legend!";
+        showCutscene("MATH LEGEND!", "You saved all 300 levels of the Math Multiverse!", "Every villain has fallen. Every number has been mastered. Your full superhero team is legendary!", getHeroTeamNames());
+        saveScore();
+      } else {
+        messageEl.textContent = defeatedBossCount > 1 ? `🏆 ${defeatedBossLabel} defeated! Team rewards earned!` : defeatedBoss ? "🏆 Boss defeated! Big rewards earned!" : "🎉 Villain defeated! New superhero mission unlocked!";
+        if (level % 10 === 1) showCutscene("NEW HERO WORLD!", `Level ${level}: ${getTheme().name}`, "A new superhero joins the team! Visit the store, equip your best weapon, and prepare for harder questions.", getHeroTeamNames());
+        else if (getBossCount() > 1) showCutscene(`${getBossBattleName()} WARNING!`, `Level ${level}: ${getBossCount()} bosses are attacking at once!`, "Your heroes must fight together. Save powers for this battle and solve fast to survive!", `${getBossBattleName()} ${getTheme().villainName} Squad`);
+        else if (isBossLevel()) showCutscene("BOSS WARNING!", `Level ${level}: A stronger villain approaches!`, "I have been waiting for you, hero. Your powers will not save you unless your answers are correct!", `Boss ${getTheme().villainName}`);
+      }
+    }
+
+    function usePowerStar() {
+      if (stars <= 0) {
+        messageEl.textContent = "You need a Power Star first!";
+        soundWrong();
+        return;
+      }
+
+      stars--;
+      villainHealth = Math.max(0, villainHealth - 2);
+      const c = centerOf(villainCard);
+      floatingText("STAR BLAST!", c.x - 95, c.y - 90);
+      addParticles(c.x, c.y, 42, "⭐");
+      screenShake();
+      villainCard.classList.add("hit");
+      setTimeout(() => villainCard.classList.remove("hit"), 420);
+      soundStar();
+
+      if (villainHealth <= 0) beatVillain();
+      updateStats();
+      setTimeout(generateQuestion, 1000);
+    }
+
+    function usePotion() {
+      if (potions <= 0) {
+        messageEl.textContent = "No potions left!";
+        soundWrong();
+        return;
+      }
+
+      if (playerHealth >= 5) {
+        messageEl.textContent = "Health is already full!";
+        return;
+      }
+
+      potions--;
+      playerHealth = Math.min(5, playerHealth + 2);
+      const c = centerOf(heroCard);
+      floatingText("+HEALTH!", c.x - 80, c.y - 80);
+      addParticles(c.x, c.y, 25, "❤️");
+      soundStar();
+      updateStats();
+    }
+
+    function newGame() {
+      level = 1;
+      score = 0;
+      coins = 0;
+      stars = 0;
+      potions = 1;
+      activeWeaponId = "mathSword";
+      ownedWeaponIds = ["mathSword"];
+      powerInventory = {};
+      streak = 0;
+      playerHealth = 5;
+      maxVillainHealth = 3;
+      villainHealth = 3;
+      messageEl.textContent = "New superhero adventure started!";
+      addParticles(window.innerWidth / 2, 180, 38, "⭐");
+      generateQuestion();
+      showCutscene("SUPER MATH QUEST 3", "A villain is attacking Hero City. Solve math to power up!", "Choose your answer, strike the villain, earn coins, and buy stronger gear in the Hero Store!", getTheme().heroName);
+    }
+
+    answerInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") checkAnswer();
+    });
+
+    playerNameInput.value = playerName;
+    currentPlayer.textContent = playerName;
+    renderLeaderboard();
+    updateStats();
+    refreshSaveSlots();
+    newGame();
+  </script>
+</body>
+</html>
